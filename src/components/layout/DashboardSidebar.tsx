@@ -18,6 +18,7 @@ import {
   Webhook,
   FileSignature,
   CalendarHeart,
+  Package,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState, useEffect } from 'react'
@@ -71,6 +72,12 @@ const navItems: NavItem[] = [
     href: '/contracts',
     label: 'Hợp đồng & Vòng đời',
     icon: <FileSignature size={18} />,
+    roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'EMPLOYEE'],
+  },
+  {
+    href: '/assets',
+    label: 'Tài sản & Thiết bị',
+    icon: <Package size={18} />,
     roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'EMPLOYEE'],
   },
   {
