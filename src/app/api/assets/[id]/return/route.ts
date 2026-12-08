@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { assetReturnSchema } from '@/lib/asset-validation'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, AssetStatus } from '@prisma/client'
 
 /**
@@ -95,6 +97,28 @@ export async function POST(
         nextStatus,
       },
     })
+
+    await createNotification({
+      employeeId: activeAssignment.employee.id,
+      type: 'ASSET_RETURNED',
+      title: 'Xác nhận thu hồi tài sản',
+      message: `Tài sản "${asset.name}" (Mã: ${asset.assetCode}) đã được bộ phận Nhân sự xác nhận thu hồi.`,
+      link: '/assets',
+    })
+
+    await dispatchWebhookEvent(
+      WebhookEvents.ASSET_ASSIGNED,
+      {
+        action: 'RETURN',
+        assetId: asset.id,
+        assetCode: asset.assetCode,
+        assetName: asset.name,
+        employeeId: activeAssignment.employee.id,
+        employeeName: activeAssignment.employee.fullName,
+        nextStatus,
+      },
+      asset.branchId
+    )
 
     return successResponse({
       message: `Đã thu hồi tài sản ${asset.assetCode} từ ${activeAssignment.employee.fullName}`,

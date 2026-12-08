@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { assetAssignSchema } from '@/lib/asset-validation'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, AssetStatus } from '@prisma/client'
 
 /**
@@ -95,6 +97,29 @@ export async function POST(
         employeeCode: employee.employeeCode,
       },
     })
+
+    await createNotification({
+      employeeId: employee.id,
+      type: 'ASSET_ASSIGNED',
+      title: 'Bàn giao tài sản / thiết bị mới',
+      message: `Bạn vừa được bàn giao tài sản "${asset.name}" (Mã: ${asset.assetCode}). Tình trạng: ${assignment.conditionOut}.`,
+      link: '/assets',
+    })
+
+    await dispatchWebhookEvent(
+      WebhookEvents.ASSET_ASSIGNED,
+      {
+        action: 'ASSIGN',
+        assetId: asset.id,
+        assetCode: asset.assetCode,
+        assetName: asset.name,
+        employeeId: employee.id,
+        employeeName: employee.fullName,
+        employeeCode: employee.employeeCode,
+        condition: assignment.conditionOut,
+      },
+      employee.branchId
+    )
 
     return successResponse(
       {
