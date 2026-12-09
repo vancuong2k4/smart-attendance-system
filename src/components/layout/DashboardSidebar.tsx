@@ -19,6 +19,7 @@ import {
   FileSignature,
   CalendarHeart,
   Package,
+  Megaphone,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState, useEffect } from 'react'
@@ -60,6 +61,12 @@ const navItems: NavItem[] = [
     href: '/leaderboard',
     label: 'Bảng vinh danh',
     icon: <Trophy size={18} />,
+    roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'EMPLOYEE'],
+  },
+  {
+    href: '/community',
+    label: 'Bảng tin & Kudos',
+    icon: <Megaphone size={18} />,
     roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'HR_MANAGER', 'EMPLOYEE'],
   },
   {
