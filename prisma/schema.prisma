@@ -100,6 +100,7 @@ model Branch {
   holidays      CompanyHoliday[]
   assets        Asset[]
   announcements Announcement[]
+  payrollRuns   PayrollRun[]
 
   @@unique([companyId, code])
 }
@@ -187,6 +188,7 @@ model Employee {
   announcements        Announcement[]
   kudosSent            Kudos[]                @relation("KudosSender")
   kudosReceived        Kudos[]                @relation("KudosReceiver")
+  payslips             Payslip[]
 }
 
 enum Gender {
@@ -878,4 +880,75 @@ model Kudos {
   @@index([receiverId])
   @@index([category])
   @@index([createdAt])
+}
+
+// ═══════════════════════════════════════
+// AUTOMATED PAYROLL & ELECTRONIC PAYSLIPS
+// ═══════════════════════════════════════
+
+enum PayrollStatus {
+  DRAFT      // Nháp (mới tạo, có thể tính lại hoặc điều chỉnh)
+  REVIEWING  // Chờ Ban Giám Đốc / Kế toán trưởng duyệt
+  APPROVED   // Đã phê duyệt (khóa sổ)
+  PAID       // Đã chi trả & phát hành phiếu lương cho nhân viên
+}
+
+model PayrollRun {
+  id              String        @id @default(cuid())
+  code            String        @unique // VD: PAY-2026-12
+  title           String
+  month           Int
+  year            Int
+  status          PayrollStatus @default(DRAFT)
+  branchId        String?
+  totalEmployees  Int           @default(0)
+  totalGross      Float         @default(0)
+  totalNet        Float         @default(0)
+  totalDeductions Float         @default(0)
+  createdById     String?
+  approvedById    String?
+  approvedAt      DateTime?
+  paidAt          DateTime?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  branch          Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  payslips        Payslip[]
+
+  @@index([month, year])
+  @@index([status])
+  @@index([branchId])
+}
+
+model Payslip {
+  id                 String     @id @default(cuid())
+  payrollRunId       String
+  employeeId         String
+  standardWorkDays   Float      @default(22)
+  actualWorkDays     Float      @default(22)
+  paidLeaveDays      Float      @default(0)
+  otHours            Float      @default(0)
+  baseSalary         Float      @default(0) // Lương Gross theo hợp đồng
+  insuranceSalary    Float      @default(0) // Lương đóng BHXH
+  proratedSalary     Float      @default(0) // Lương theo ngày công thực tế
+  otPay              Float      @default(0) // Tiền làm thêm giờ (OT + Lễ)
+  allowances         Float      @default(0) // Phụ cấp ăn trưa, xăng xe, điện thoại
+  bonuses            Float      @default(0) // Thưởng hiệu suất / Kudos
+  socialInsurance    Float      @default(0) // BHXH (8%)
+  healthInsurance    Float      @default(0) // BHYT (1.5%)
+  unemploymentIns    Float      @default(0) // BHTN (1%)
+  personalIncomeTax  Float      @default(0) // Thuế TNCN lũy tiến
+  otherDeductions    Float      @default(0) // Phạt đi muộn / Tạm ứng
+  grossIncome        Float      @default(0) // Tổng thu nhập trước khấu trừ
+  netSalary          Float      @default(0) // Thực lĩnh (Net)
+  notes              String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  payrollRun         PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employee           Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([payrollRunId, employeeId])
+  @@index([employeeId])
 }
