@@ -15,17 +15,23 @@ export const WebhookEvents = {
   ASSET_ASSIGNED: 'ASSET_ASSIGNED',
   ANNOUNCEMENT_PUBLISHED: 'ANNOUNCEMENT_PUBLISHED',
   KUDOS_AWARDED: 'KUDOS_AWARDED',
+  PAYROLL_PUBLISHED: 'PAYROLL_PUBLISHED',
 } as const
 
 export type WebhookEventType = (typeof WebhookEvents)[keyof typeof WebhookEvents] | string
 
 export interface WebhookEventMeta {
   label: string
-  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản' | 'Cộng đồng'
+  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản' | 'Cộng đồng' | 'Bảng lương'
   description: string
 }
 
 export const WEBHOOK_EVENT_MAP: Record<string, WebhookEventMeta> = {
+  [WebhookEvents.PAYROLL_PUBLISHED]: {
+    label: 'Phát hành Phiếu lương Tháng',
+    category: 'Bảng lương',
+    description: 'Kích hoạt khi Ban Giám đốc phê duyệt chi trả và phát hành phiếu lương điện tử',
+  },
   [WebhookEvents.ANNOUNCEMENT_PUBLISHED]: {
     label: 'Thông báo nội bộ mới',
     category: 'Cộng đồng',

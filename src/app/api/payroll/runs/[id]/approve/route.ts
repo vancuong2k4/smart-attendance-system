@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { PAYROLL_STATUS_MAP } from '@/lib/payroll-engine'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, PayrollStatus } from '@prisma/client'
 
 /**
@@ -84,6 +86,34 @@ export async function POST(
         status: targetStatus,
       },
     })
+
+    if (targetStatus === PayrollStatus.PAID) {
+      // Phát thông báo In-App đến từng nhân viên có phiếu lương
+      for (const slip of run.payslips || []) {
+        await createNotification({
+          employeeId: slip.employeeId,
+          type: 'PAYSLIP_PUBLISHED',
+          title: `Phiếu lương tháng ${run.month}/${run.year} đã phát hành`,
+          message: `Lương thực lĩnh của bạn kỳ ${run.code}: ${Math.round(slip.netSalary).toLocaleString('vi-VN')} ₫. Nhấn để xem chi tiết phiếu lương.`,
+          link: '/payroll',
+        })
+      }
+
+      await dispatchWebhookEvent(
+        WebhookEvents.PAYROLL_PUBLISHED,
+        {
+          payrollRunId: run.id,
+          code: run.code,
+          title: run.title,
+          month: run.month,
+          year: run.year,
+          totalEmployees: run.totalEmployees,
+          totalGross: run.totalGross,
+          totalNet: run.totalNet,
+        },
+        run.branchId
+      )
+    }
 
     return successResponse({
       message:
