@@ -6,7 +6,7 @@ import { computeEmployeePayslip } from '@/lib/payroll-engine'
 import { calculateActualWorkingDaysInMonth } from '@/lib/holidays'
 import { getMonthDateRange } from '@/lib/payroll'
 import { logAuditEvent } from '@/lib/audit'
-import { UserRole, PayrollStatus, ContractStatus, LeaveStatus, OvertimeStatus } from '@prisma/client'
+import { UserRole, PayrollStatus, ContractStatus, LeaveStatus } from '@prisma/client'
 
 /**
  * POST /api/payroll/runs/[id]/generate
@@ -76,7 +76,7 @@ export async function POST(
           },
           overtimeRequests: {
             where: {
-              status: OvertimeStatus.APPROVED,
+              status: LeaveStatus.APPROVED,
               date: { gte: startDate, lte: endDate },
             },
           },
