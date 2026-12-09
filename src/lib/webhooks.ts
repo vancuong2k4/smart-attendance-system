@@ -13,17 +13,29 @@ export const WebhookEvents = {
   CONTRACT_EXPIRING: 'CONTRACT_EXPIRING',
   HOLIDAY_UPCOMING_REMINDER: 'HOLIDAY_UPCOMING_REMINDER',
   ASSET_ASSIGNED: 'ASSET_ASSIGNED',
+  ANNOUNCEMENT_PUBLISHED: 'ANNOUNCEMENT_PUBLISHED',
+  KUDOS_AWARDED: 'KUDOS_AWARDED',
 } as const
 
 export type WebhookEventType = (typeof WebhookEvents)[keyof typeof WebhookEvents] | string
 
 export interface WebhookEventMeta {
   label: string
-  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản'
+  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản' | 'Cộng đồng'
   description: string
 }
 
 export const WEBHOOK_EVENT_MAP: Record<string, WebhookEventMeta> = {
+  [WebhookEvents.ANNOUNCEMENT_PUBLISHED]: {
+    label: 'Thông báo nội bộ mới',
+    category: 'Cộng đồng',
+    description: 'Kích hoạt khi Ban quản trị đăng thông báo hoặc chính sách mới lên bảng tin',
+  },
+  [WebhookEvents.KUDOS_AWARDED]: {
+    label: 'Trao thưởng Kudos đồng nghiệp',
+    category: 'Cộng đồng',
+    description: 'Kích hoạt khi nhân viên gửi lời cảm ơn và điểm thưởng Kudos công khai',
+  },
   [WebhookEvents.ASSET_ASSIGNED]: {
     label: 'Cấp phát / Thu hồi Tài sản',
     category: 'Tài sản',

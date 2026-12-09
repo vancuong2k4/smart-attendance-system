@@ -5,6 +5,8 @@ import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { announcementCreateSchema } from '@/lib/community-validation'
 import { ANNOUNCEMENT_CATEGORY_MAP, isAnnouncementExpired } from '@/lib/community'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, AnnouncementCategory } from '@prisma/client'
 
 /**
@@ -198,6 +200,39 @@ export async function POST(req: NextRequest) {
         isPinned: created.isPinned,
       },
     })
+
+    // Phát thông báo In-App đến nhân viên thuộc phạm vi
+    if (prisma?.employee?.findMany) {
+      const targetWhere: any = { isActive: true }
+      if (created.branchId) targetWhere.branchId = created.branchId
+      const targetEmployees = await prisma.employee.findMany({
+        where: targetWhere,
+        select: { id: true },
+      })
+      for (const emp of targetEmployees) {
+        if (emp.id === authorEmp.id) continue
+        await createNotification({
+          employeeId: emp.id,
+          type: 'ANNOUNCEMENT_PUBLISHED',
+          title: `Bảng tin mới: ${created.title}`,
+          message: `${authorEmp.fullName} vừa đăng một thông báo mới (${ANNOUNCEMENT_CATEGORY_MAP[created.category].label}).`,
+          link: '/community',
+        })
+      }
+    }
+
+    await dispatchWebhookEvent(
+      WebhookEvents.ANNOUNCEMENT_PUBLISHED,
+      {
+        announcementId: created.id,
+        title: created.title,
+        category: created.category,
+        isPinned: created.isPinned,
+        authorName: authorEmp.fullName,
+        branchName: created.branch?.name || 'Toàn công ty',
+      },
+      created.branchId
+    )
 
     return successResponse(
       {

@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { kudosCreateSchema } from '@/lib/community-validation'
 import { KUDOS_CATEGORY_MAP, validateKudosTransfer } from '@/lib/community'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { KudosCategory } from '@prisma/client'
 
 /**
@@ -172,6 +174,30 @@ export async function POST(req: NextRequest) {
         },
       },
     })
+
+    const meta = KUDOS_CATEGORY_MAP[created.category]
+    await createNotification({
+      employeeId: receiverEmp.id,
+      type: 'KUDOS_RECEIVED',
+      title: `Bạn nhận được +${created.points} điểm Kudos ${meta.emoji}`,
+      message: `${senderEmp.fullName} đã gửi lời khen "${meta.label}": "${created.message}"`,
+      link: '/community',
+    })
+
+    if (created.isPublic) {
+      await dispatchWebhookEvent(
+        WebhookEvents.KUDOS_AWARDED,
+        {
+          kudosId: created.id,
+          senderName: senderEmp.fullName,
+          receiverName: receiverEmp.fullName,
+          category: meta.label,
+          points: created.points,
+          message: created.message,
+        },
+        receiverEmp.branchId
+      )
+    }
 
     return successResponse(
       {
