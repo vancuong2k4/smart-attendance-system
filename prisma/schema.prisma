@@ -97,8 +97,9 @@ model Branch {
   employees   Employee[]
   schedules   WorkSchedule[]
   webhooks    WebhookSubscription[]
-  holidays    CompanyHoliday[]
-  assets      Asset[]
+  holidays      CompanyHoliday[]
+  assets        Asset[]
+  announcements Announcement[]
 
   @@unique([companyId, code])
 }
@@ -183,6 +184,9 @@ model Employee {
   contracts            EmploymentContract[]
   lifecycleEvents      LifecycleEvent[]
   assetAssignments     AssetAssignment[]
+  announcements        Announcement[]
+  kudosSent            Kudos[]                @relation("KudosSender")
+  kudosReceived        Kudos[]                @relation("KudosReceiver")
 }
 
 enum Gender {
@@ -815,4 +819,63 @@ model AssetAssignment {
   @@index([assetId])
   @@index([employeeId])
   @@index([returnedAt])
+}
+
+// ═══════════════════════════════════════
+// COMPANY ANNOUNCEMENTS & PEER KUDOS
+// ═══════════════════════════════════════
+
+enum AnnouncementCategory {
+  GENERAL // Thông báo chung
+  POLICY  // Chính sách & Quy định mới
+  EVENT   // Sự kiện, Teambuilding, Sinh nhật
+  URGENT  // Khẩn cấp / Quan trọng
+}
+
+enum KudosCategory {
+  TEAMWORK   // Hỗ trợ đồng đội xuất sắc
+  INNOVATION // Sáng tạo & Cải tiến
+  LEADERSHIP // Dẫn dắt & Truyền cảm hứng
+  CUSTOMER   // Tận tâm với khách hàng
+  DEDICATION // Cống hiến & Trách nhiệm cao
+}
+
+model Announcement {
+  id         String               @id @default(cuid())
+  title      String
+  content    String               @db.Text
+  category   AnnouncementCategory @default(GENERAL)
+  isPinned   Boolean              @default(false)
+  branchId   String?
+  authorId   String
+  expiresAt  DateTime?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  branch     Branch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  author     Employee             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([isPinned])
+  @@index([category])
+  @@index([branchId])
+  @@index([createdAt])
+}
+
+model Kudos {
+  id          String        @id @default(cuid())
+  senderId    String
+  receiverId  String
+  category    KudosCategory @default(TEAMWORK)
+  points      Int           @default(10)
+  message     String
+  isPublic    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+
+  sender      Employee      @relation("KudosSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    Employee      @relation("KudosReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([category])
+  @@index([createdAt])
 }
