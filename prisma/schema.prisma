@@ -189,6 +189,8 @@ model Employee {
   kudosSent            Kudos[]                @relation("KudosSender")
   kudosReceived        Kudos[]                @relation("KudosReceiver")
   payslips             Payslip[]
+  businessTrips        BusinessTrip[]
+  fieldCheckIns        FieldCheckIn[]
 }
 
 enum Gender {
@@ -951,4 +953,63 @@ model Payslip {
 
   @@unique([payrollRunId, employeeId])
   @@index([employeeId])
+}
+
+// ═══════════════════════════════════════
+// BUSINESS TRIPS & FIELD GPS ATTENDANCE
+// ═══════════════════════════════════════
+
+enum TripStatus {
+  PENDING     // Chờ quản lý phê duyệt
+  APPROVED    // Đã duyệt (cho phép chấm công lưu động)
+  IN_PROGRESS // Đang đi công tác
+  COMPLETED   // Đã hoàn thành
+  REJECTED    // Bị từ chối
+  CANCELLED   // Nhân viên tự hủy
+}
+
+model BusinessTrip {
+  id            String     @id @default(cuid())
+  code          String     @unique // VD: TRIP-202612-1042
+  employeeId    String
+  title         String
+  destination   String
+  clientName    String?
+  purpose       String?
+  startDate     DateTime
+  endDate       DateTime
+  estimatedCost Float      @default(0)
+  actualCost    Float      @default(0)
+  status        TripStatus @default(PENDING)
+  approvedById  String?
+  approvedAt    DateTime?
+  rejectReason  String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  employee      Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fieldCheckIns FieldCheckIn[]
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([startDate, endDate])
+}
+
+model FieldCheckIn {
+  id          String       @id @default(cuid())
+  tripId      String
+  employeeId  String
+  latitude    Float
+  longitude   Float
+  address     String?
+  notes       String?
+  checkedInAt DateTime     @default(now())
+  createdAt   DateTime     @default(now())
+
+  trip        BusinessTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  employee    Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@index([employeeId])
+  @@index([checkedInAt])
 }
