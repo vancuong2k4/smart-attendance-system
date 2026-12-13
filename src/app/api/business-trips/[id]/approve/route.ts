@@ -5,6 +5,8 @@ import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { tripApproveSchema } from '@/lib/business-trip-validation'
 import { TRIP_STATUS_MAP } from '@/lib/business-trips'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotification } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, TripStatus } from '@prisma/client'
 
 /**
@@ -87,6 +89,29 @@ export async function POST(
         status: updated.status,
       },
     })
+
+    await createNotification({
+      employeeId: trip.employeeId,
+      type: `TRIP_${updated.status}`,
+      title: `Đơn công tác ${trip.code}: ${TRIP_STATUS_MAP[updated.status].label}`,
+      message:
+        action === 'REJECT'
+          ? `Đơn công tác "${trip.title}" đã bị từ chối. Lý do: ${updateData.rejectReason}`
+          : `Đơn công tác "${trip.title}" tại ${trip.destination} đã chuyển sang trạng thái ${TRIP_STATUS_MAP[updated.status].label}.`,
+      link: '/business-trips',
+    })
+
+    await dispatchWebhookEvent(
+      WebhookEvents.BUSINESS_TRIP_UPDATED,
+      {
+        action,
+        tripCode: trip.code,
+        employeeName: trip.employee.fullName,
+        status: updated.status,
+        destination: trip.destination,
+      },
+      trip.employee.branchId
+    )
 
     return successResponse({
       message: `Đã cập nhật trạng thái đơn ${trip.code} thành ${TRIP_STATUS_MAP[updated.status].label}`,

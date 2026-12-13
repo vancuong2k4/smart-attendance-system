@@ -9,6 +9,8 @@ import {
   calculateTripDurationDays,
 } from '@/lib/business-trips'
 import { logAuditEvent } from '@/lib/audit'
+import { createNotificationsForRoles } from '@/lib/notifications'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { UserRole, TripStatus } from '@prisma/client'
 
 /**
@@ -200,6 +202,28 @@ export async function POST(req: NextRequest) {
         destination: created.destination,
       },
     })
+
+    await createNotificationsForRoles({
+      roles: [UserRole.BRANCH_ADMIN, UserRole.HR_MANAGER, UserRole.SUPER_ADMIN],
+      branchId: emp.branchId,
+      excludeEmployeeId: emp.id,
+      type: 'TRIP_REQUESTED',
+      title: `Đơn công tác mới: ${created.code}`,
+      message: `${emp.fullName} đăng ký công tác tại "${created.destination}" (${created.title}).`,
+      link: '/business-trips',
+    })
+
+    await dispatchWebhookEvent(
+      WebhookEvents.BUSINESS_TRIP_UPDATED,
+      {
+        action: 'REQUESTED',
+        tripCode: created.code,
+        employeeName: emp.fullName,
+        destination: created.destination,
+        estimatedCost: created.estimatedCost,
+      },
+      emp.branchId
+    )
 
     return successResponse(
       {

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { errorResponse, successResponse, ErrorCodes } from '@/lib/api-response'
 import { fieldCheckInSchema } from '@/lib/business-trip-validation'
 import { canCheckInOnTrip, isValidGpsCoordinates } from '@/lib/business-trips'
+import { dispatchWebhookEvent, WebhookEvents } from '@/lib/webhooks'
 import { TripStatus } from '@prisma/client'
 
 /**
@@ -83,6 +84,19 @@ export async function POST(
         data: { status: TripStatus.IN_PROGRESS },
       })
     }
+
+    await dispatchWebhookEvent(
+      WebhookEvents.BUSINESS_TRIP_UPDATED,
+      {
+        action: 'FIELD_CHECK_IN',
+        tripCode: trip.code,
+        employeeName: emp.fullName,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        address: data.address || trip.destination,
+      },
+      emp.branchId
+    )
 
     return successResponse(
       {

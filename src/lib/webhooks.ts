@@ -16,17 +16,23 @@ export const WebhookEvents = {
   ANNOUNCEMENT_PUBLISHED: 'ANNOUNCEMENT_PUBLISHED',
   KUDOS_AWARDED: 'KUDOS_AWARDED',
   PAYROLL_PUBLISHED: 'PAYROLL_PUBLISHED',
+  BUSINESS_TRIP_UPDATED: 'BUSINESS_TRIP_UPDATED',
 } as const
 
 export type WebhookEventType = (typeof WebhookEvents)[keyof typeof WebhookEvents] | string
 
 export interface WebhookEventMeta {
   label: string
-  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản' | 'Cộng đồng' | 'Bảng lương'
+  category: 'Chấm công' | 'Nghỉ phép' | 'Ca làm việc' | 'Bảo mật' | 'Hợp đồng' | 'Lịch nghỉ lễ' | 'Tài sản' | 'Cộng đồng' | 'Bảng lương' | 'Công tác'
   description: string
 }
 
 export const WEBHOOK_EVENT_MAP: Record<string, WebhookEventMeta> = {
+  [WebhookEvents.BUSINESS_TRIP_UPDATED]: {
+    label: 'Cập nhật Đơn Công tác & Check-in Lưu động',
+    category: 'Công tác',
+    description: 'Kích hoạt khi có đơn công tác mới, phê duyệt đơn hoặc nhân viên chấm công GPS ngoài chi nhánh',
+  },
   [WebhookEvents.PAYROLL_PUBLISHED]: {
     label: 'Phát hành Phiếu lương Tháng',
     category: 'Bảng lương',
